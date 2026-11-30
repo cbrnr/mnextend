@@ -1,5 +1,8 @@
 ## [UNRELEASED] · YYYY-MM-DD
 
+### 🌀 Changed
+- Change the default `window_length` of `remove_line_noise()` from 10 s to 5 s, which follows slower line-frequency drift while leaving a tone 0.6 Hz away from the line intact ([#XX](https://github.com/cbrnr/mnextend/pull/XX) by [Michael Chechin](https://github.com/mikech76))
+
 ## [0.5.1] · 2026-10-14
 ### 🔧 Fixed
 - Fix `remove_line_noise()` in data with large offsets ([#21](https://github.com/cbrnr/mnextend/pull/21) by [Clemens Brunner](https://github.com/cbrnr))

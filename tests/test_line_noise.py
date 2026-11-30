@@ -291,8 +291,8 @@ def test_tracking_matches_fit_at_true_frequency_with_nearby_signals():
     tracked = _raw(data, sfreq)
     oracle = _raw(data, sfreq)
 
-    remove_line_noise(tracked, 50)
-    remove_line_noise(oracle, 50.07, freq_tolerance=0)
+    remove_line_noise(tracked, 50, window_length=10)
+    remove_line_noise(oracle, 50.07, freq_tolerance=0, window_length=10)
 
     np.testing.assert_allclose(tracked.get_data(), oracle.get_data(), atol=1e-3)
     np.testing.assert_allclose(
@@ -330,8 +330,8 @@ def test_wandering_frequency_is_tracked():
     tracked = _raw(line, sfreq)
     fixed = _raw(line, sfreq)
 
-    remove_line_noise(tracked, 50)
-    remove_line_noise(fixed, 50, freq_tolerance=0)
+    remove_line_noise(tracked, 50, window_length=10)
+    remove_line_noise(fixed, 50, freq_tolerance=0, window_length=10)
 
     assert _attenuation(line, tracked.get_data()) > 20
     assert _attenuation(line, fixed.get_data()) < 10
@@ -417,3 +417,29 @@ def test_too_short_segment_is_left_unchanged_with_warning():
         remove_line_noise(raw, 50)
 
     np.testing.assert_array_equal(raw.get_data(), data)
+
+
+def test_default_window_preserves_a_tone_next_to_the_line():
+    """A tone 0.6 Hz from the line must survive the default window length."""
+    sfreq = 250.0
+    times = np.arange(int(300 * sfreq)) / sfreq
+    rng = np.random.default_rng(0)
+    data = rng.standard_normal((4, times.size)) * 20e-6
+    data += 5e-6 * np.sin(2 * np.pi * 50 * times)
+    phase = rng.uniform(0, 2 * np.pi, size=(4, 1))
+    data += 5e-6 * np.sin(2 * np.pi * 49.4 * times + phase)
+    raw = _raw(data, sfreq)
+
+    remove_line_noise(raw, 50)
+
+    clean = raw.get_data()
+    line_before = _sinusoid_amplitude(data, sfreq, 50)
+    line_after = _sinusoid_amplitude(clean, sfreq, 50)
+    tone_before = _sinusoid_amplitude(data, sfreq, 49.4)
+    tone_after = _sinusoid_amplitude(clean, sfreq, 49.4)
+    # the line is largely removed (the neighbouring tone makes it harder than
+    # in test_line_frequency_is_reduced) ...
+    assert np.max(line_after) < np.mean(line_before) * 0.1
+    # ... and the neighbouring tone keeps its amplitude
+    ratio = tone_after / tone_before
+    assert np.all(ratio > 0.9) and np.all(ratio < 1.1), ratio

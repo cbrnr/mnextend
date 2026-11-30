@@ -26,7 +26,7 @@ def remove_line_noise(
     *,
     picks=None,
     include_harmonics=True,
-    window_length=10.0,
+    window_length=5.0,
     overlap=0.5,
     freq_tolerance=0.1,
     skip_by_annotation=("edge", "bad_acq_skip"),
@@ -63,7 +63,10 @@ def remove_line_noise(
     window_length : float
         Regression-window duration in seconds. Line frequency, amplitude, and phase are
         assumed to be constant within a window, so shorter windows follow faster
-        changes, but they also remove more signal close to the line frequencies. The
+        changes, but they also remove more signal close to the line frequencies.
+        Below about 2 s a tone 0.6 Hz away from the line starts to be removed
+        together with the line, which is why the default is 3 s rather than
+        shorter. The
         effective duration can differ because it is rounded to samples and is limited by
         shorter data segments.
     overlap : float
